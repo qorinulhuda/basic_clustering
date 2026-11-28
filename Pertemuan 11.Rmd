@@ -1,0 +1,628 @@
+---
+title: 'Praktikum 11 APG : Clustering'
+author: "Qorinul Huda"
+date: "2022-11-15"
+#output: html_document
+output: rmdformats::readthedown
+---
+
+<marquee width="800" height="40">Terkadang Ambisi Tinggi dapat Menjatuhkan ke Jurang Terdalam, Lakukan versi terbaik dan Tetaplah Bersyukur</marquee>
+
+
+<div><img src="foto.jpeg" width="100"  alt="My Image" /></div>
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message=FALSE, warning=FALSE)
+```
+
+# _Pengantar_ {.tabset .tabset-fade .tabset-pills}
+
+<h4>Summary Clustering</h4>
+<iframe src="Pengantar Clustering.pdf" width="800" height="400"></iframe>
+<figcaption>!! Password is required to open pdf.</figcaption>
+<a href="https://api.whatsapp.com/send/?phone=6288217014353&text&type=phone_number&app_absent=0/?text=Pasword" target="_blank">Chat me untuk Pasword</a>
+
+## SEKILAS ANALISIS CLUSTER
+* Analisis cluster (atau clustering, segmentasi data, ...) adalah suatu teknik analisis yang bertujuan menemukan kesamaan antara data sesuai dengan karakteristik yang ditemukan dalam data dan mengelompokkan objek data serupa ke dalam kelompok.
+
+* Metode analisis kluster adalah teknik di mana tidak ada asumsi yang dibuat mengenai jumlah kelompok atau struktur kelompok.
+
+* Analisis cluster adalah istilah umum untuk berbagai metode numerik yang memiliki tujuan secara umum mengungkap atau menemukan kelompok atau kelompok pengamatan yang homogen dan terpisah dari kelompok lain.
+
+
+## UKURAN SIMILARITY DAN DISSIMILARITY
+* Karena analisis cluster berupaya mengidentifikasi vektor-vektor pengamatan yang memiliki kemiripan dan mengelompokkannya ke dalam kelompok-kelompok, banyak teknik yang menggunakan indeks kesamaan (similarity) atau kedekatan (proximity) antara masing-masing pasangan pengamatan.
+
+* Ukuran proximity yang umum digunakan adalah jarak antara dua pengamatan.
+
+* Pemilihan metrik jarak yang digunakan perlu mempertimbangkan (jenis variabel, sifat variabel, skala).
+
+## JENIS METRIK JARAK
+* [**Numerik**] Euclidean Distance, Squared Euclidean Distance, Normalized Squared Euclidean Distance, Manhattan Distance, Chessboard Distance, Bray-Curtis Distance, Canberra Distance, Cosine Distance, Correlation Distance, Binary Distance, Warping Distance, Canonical Warping Distance
+
+* [**Boolean**] Hamming Distance, Jaccard Dissimilarity, Matching Dissimilarity, Dice Dissimilarity, Rogers-Tanimoto Dissimilarity, Russell-Rao Dissimilarity, Sokal-Sneath Dissimilarity, Yule Dissimilarity
+
+* [**String**] Edit Distance, Damerau-Levenshtein Distance, Hamming Distance, Smith-Waterman Similarity, Needleman-Wunsch Similarity
+
+## METODE PENGELOMPOKAN HIERARKI
+* Divisif => merupakan metode pengelompokan dimana pada awalanya setiap objek digabungkan menjadi satu kelompok besar , kemudian di lakukan pengelompokan ulang hingga setiap objek dianggap sebagai satu kelompok terpisah.
+
+* Aglomeratif => Metode alglomerative merupakan metode pengelompokan dimana awalnya setiap objek dianggap sebagai satu cluster terpisah, kemudian dilakukan pengelompokkan satu per satu sehingga membentuk satu cluster besar.
+
+##  METODE PENGELOMPOKKAN NON HIERARKI
+* K-Means, C-Means, K-Medoids, K-Prototype, dll.
+
+# _Penerapan 1 Hirarki_ {.tabset .tabset-fade .tabset-pills}
+
+## Single Linkage
+```{r}
+dist1 = matrix(c(0,9,3,6,11,9,0,7,5,10,3,7,0,9,2,6,5,9,0,8,11,10,2,8,0),5,5)
+a=dist(dist1, method = "euclidean")
+single1 <- hclust(a, method = "single")
+plot(single1)
+```
+
+## Complete Linkage
+```{r}
+a=dist(dist1, method = "euclidean")
+single2 <- hclust(a, method = "complete")
+plot(single2)
+```
+
+
+# _Penerapan 2 Hirarki_ {.tabset .tabset-fade .tabset-pills}
+
+* Data yang ditunjukkan pada Tabel 1 diambil dari Stanley dan Miller (1979) adalah nilai dari enam variabel untuk 22 pesawat tempur AS. Variabelnya adalah sebagai berikut:
+
+* FFD: tanggal penerbangan pertama, dalam beberapa bulan setelah Januari 1940;
+* SPR: daya spesifik, sebanding dengan daya per satuan berat;
+* RGF: faktor jangkauan penerbangan;
+* PLF: muatan sebagai sebagian kecil dari berat kotor pesawat;
+* SLF: faktor beban berkelanjutan;
+* CAR: variabel biner yang mengambil nilai 1 jika pesawat dapat mendarat di kapal induk dan 0 sebaliknya.
+
+* Lakukan analisis cluster pada data tersebut!
+
+```{r}
+jet <- read.csv("jet.csv", row.names = 1)
+jet
+```
+
+```{r}
+# Pilih variabel kecuali variabel FFD dan CAR dan skalakan ke N(0,1)
+zjet <- scale(jet[,names(jet)!=c("FFD","CAR")])
+zjet
+```
+```{r}
+#Ekstrak korelasi
+cor(zjet)
+```
+```{r}
+# Buat distance matrix terlebih dahulu
+dj<-dist(zjet)
+dj
+# Analisis cluster aglomerative
+cc <- hclust(dj)
+cc
+```
+```{r}
+#dendogram
+ccd <- as.dendrogram(cc)
+plot(ccd, type = "rectangle", ylab = "Height", main = "Hasil Clustering Jet")
+```
+
+
+```{r}
+# Buat distance matrix terlebih dahulu
+# Method ada beberapa pilihan
+data_dist <- dist(zjet, method = "euclidean")
+
+# Clustering
+## Single linkage
+single <- hclust(data_dist, method = "single")
+plot(single, hang = -2, cex = 1)
+
+## Complete linkage
+Complete <- hclust(data_dist, method = "complete")
+plot(Complete, hang = -2, cex = 1)
+
+## Average linkage
+Average <- hclust(data_dist, method = "average")
+plot(Average, hang = -2, cex = 1)
+```
+
+# _Penerapan 3 Package Cluster_ {.tabset .tabset-fade .tabset-pills}
+
+```{r}
+#analisis cluster dengan package cluster
+library(cluster)
+```
+
+## Agnes (Aglomerative)
+
+```{r}
+clusters2 <- agnes(zjet, method = "complete")
+clusters2
+
+#dendogram
+clust2d <- as.dendrogram(as.hclust(clusters2))
+plot(clust2d, type = "rectangle", ylab = "Height", main = "Hasil Clustering JET Metode Agnes")
+```
+
+## Devisive (Diana)
+
+```{r}
+#divisive
+clusters3 <- diana(zjet)
+clusters3
+
+#dendogram
+clust3d <- as.dendrogram(as.hclust(clusters3))
+plot(clust3d, type = "rectangle", ylab = "Height", main = "Hasil Clustering JET metode DIANA")+abline(h=4.5,col="red")
+```
+```{r}
+#menentukan jumlah cluster = 2, potong dendogram dengan agar jumlah cluster 2 (Lihat Garis Merah)
+clusterCut <- cutree(cc, 2)
+
+#keanggotaan cluster
+clusterCut
+```
+## Visualisasi Hullplot
+
+```{r}
+library(dbscan)
+jet2 <- cbind(jet,clusterCut)
+hullplot(zjet,jet2$clusterCut)
+```
+## PROFILING CLUSTER
+
+```{r}
+#Profiling Cluster
+#Buat komponen utama dari variabel
+pr2<-princomp(zjet)
+summary(pr2, loadings = TRUE)
+```
+## PROFILING DENGAN PACKAGE FACTOEXTRA
+
+```{r}
+#Menggunakan package factoextra
+library(factoextra)
+
+# Hierarchical clustering
+hc.res <- eclust(data_dist, "hclust", k = 2, hc_metric = "euclidean",hc_method = "single", graph = FALSE)
+
+# Visualisasi
+fviz_dend(hc.res, show_labels = TRUE, palette = "jco")
+fviz_cluster(hc.res,zjet)
+require("cluster")
+
+#Index Silhouette
+sil <- silhouette(hc.res$cluster, dist(zjet))
+fviz_silhouette(sil)
+```
+
+# _Penerapan 4_ {.tabset .tabset-fade .tabset-pills}
+
+Tabel berikut menampilkan beberapa indikator sosial kependudukan kabupaten di Propinsi Jawa Tengah (38 kabupaten) dan Jawa Timur (35 kabupaten). Lakukan Pengelompokkan kabupaten-kabupaten tersebut berdasarkan indikator sosial kependudukannya!
+
+### Package
+
+```{r}
+library(readr) #Membaca data
+library(dplyr) #Data processing
+library(DT) #Menampilkan tabel agar mudah dilihat di browser
+library(readxl)
+```
+
+### Import Dataset
+
+```{r}
+Data_jateng <- read_excel("Dataset Pert 11.xlsx")
+Data_jateng
+```
+
+### Standarisasi Variabel
+
+```{r}
+datatable(Data_jateng, caption = "Variabel")
+
+data_standardized <- round(scale(Data_jateng[,2:6]),4) 
+# Hanya memilih kolom/variabel yang berisikan indikator yang akan digunakan
+# standarisasi data dilakukan untuk menyamakan semua satuan pengukuran variabel
+# perlu dinormalisasi sebelum masuk ke analisis klaster
+
+datatable(data_standardized, caption = "Data Hasil Standardisasi")
+
+data_standardized
+```
+
+### Menentukan Jumlah Cluster
+
+![](1.png)
+
+```{r}
+jumlah_klaster <- c(1:9) # Vektor yang berisikan jumlah klaster yang ingin dilihat nilai dari total within-cluster sum of squares
+
+within_ss <- c() #Vektor kosong yang akan diisi nilai total within-cluster sum of squares
+
+for (i in jumlah_klaster) {
+  within_ss <- c(within_ss, kmeans(x = data_standardized, centers = i, 
+                                   nstart = 25)$tot.withinss)
+}
+
+plot(x = jumlah_klaster, y = within_ss, type = "b", 
+     xlab = "Number of Cluster", 
+     ylab = "Total Within Sum of Squares", 
+     main = "Elbow Plot") 
+abline(v = 7, col='red')
+```
+
+Dari Elbow Plot di atas, dapat dilihat bahwa pada titik ke tujuh nilai total WSS mulai menunjukkan penurunan yang kurang berarti, sehingga berdasarkan plot tersebut akan ditentukan jumlah klaster yang akan dibentuk adalah tujuh klaster.
+
+### Analisis Cluster
+
+```{r}
+set.seed(123)
+kmeans_clustering <- kmeans(x = data_standardized, centers = 7, nstart = 25) #parameter nstart digunakan untuk memberitahu fungsi berapa kali inisiasi centroid awal (secara acak) yang akan dibentuk.
+
+kmeans_clustering
+
+# X = miu + Z*sigma
+```
+Dari output : K-means clustering with 7 clusters of sizes 9, 3, 20, 3, 8, 2, 28
+
+dapat di ketahui bahwa klaster pertama beranggotakan 9 observasi, klaster kedua 3 observasi, klaster ketiga 20 observasi, klaster ke empat 3 observasi, klaster kelima 8 observasi, klaster keenam 2 observasi, dan terakhir klaster ketujuh 28 observasi.
+
+### Centroid
+
+menghitung nilai rata-rata cluster dari setiap variabel
+
+```{r}
+Data_jateng %>% 
+  mutate(Klaster = kmeans_clustering$cluster) %>% 
+  group_by(Klaster) %>%
+  summarise(Mean_kriminalitas = mean(Kriminalitas), Mean_jumlahRS = mean(Jum.RS), Mean_kepadatanpnddk = mean(Padat.Pend), Mean_IPM = mean(IPM), Mean_UMK = mean(UMK))
+```
+
+#### Pengelompokkan objek ke dalam cluster
+
+```{r}
+D = Data_jateng %>%
+  mutate(Klaster = kmeans_clustering$cluster) %>%
+  select(Kabkota, Klaster) %>%
+  arrange(Klaster)
+
+D
+```
+# _Penerapan 5 K-Means_ {.tabset .tabset-fade .tabset-pills}
+
+### CLUSTERING DENGAN METODE K-MEANS
+```{r}
+library(NbClust)
+```
+
+#### Tentukan jumlah cluster dengan elbow method
+```{r}
+#menentukan jumlah cluster k
+# Elbow method
+fviz_nbclust(zjet, kmeans, method = "wss") +geom_vline(xintercept = 4, linetype = 2)+labs(subtitle = "Metode Elbow")
+# Banyak =4 (Tergantung interpretasi analis)
+```
+
+#### EVALUASI JUMLAH CLUSTER BERDASARKAN METODE GAP STATISTIK
+```{r}
+# Gap statistic with nboot = 50 to keep the function speedy.
+# recommended value: nboot= 500 for your analysis.
+# Use verbose = FALSE to hide computing progression.
+set.seed(123)
+fviz_nbclust(zjet, kmeans, nstart = 25, method = "gap_stat", nboot = 50)+labs(subtitle = "Metode Gap Statistik")
+```
+
+#### lakukan K-Means
+```{r}
+# K-means clustering
+km.res <- eclust(zjet, "kmeans", k = 3, nstart = 25,graph = FALSE)
+
+# Gambar Klaster
+
+fviz_cluster(km.res, geom = "point", ellipse.type = "norm", palette = "jco", ggtheme = theme_minimal())
+```
+
+#### EVALUASI BERDASARKAN KOEFISIEN SILUET
+```{r}
+require("cluster")
+sil <- silhouette(km.res$cluster, dist(zjet))
+fviz_silhouette(sil)
+```
+```{r}
+# Silhouette information
+silinfo <- km.res$silinfo
+names(silinfo)
+```
+
+```{r}
+# Silhouette widths of each observation
+head(silinfo$widths[, 1:3], 10)
+# Average silhouette width of each cluster
+silinfo$clus.avg.widths
+# The total average (mean of all individual silhouette widths)
+silinfo$avg.width
+# The size of each clusters
+km.res$size
+```
+```{r}
+# Silhouette width of observation
+sil <- km.res$silinfo$widths[, 1:3]
+# Objects with negative silhouette
+neg_sil_index <- which(sil[, 'sil_width'] < 0)
+sil[neg_sil_index, , drop = FALSE]
+```
+
+# _Penerapan Data_ {.tabset .tabset-fade .tabset-pills}
+
+### SOAL
+* File crime.csv adalah file berisi data jumlah kejahatan di 50 negara bagian di Amerika Serikat berdasarkan jenis kejahatannya, yaitu:
+1. Murder : pembunuhan
+2. Rape : pemerkosaan
+3. Robbery : perampokan
+4. Assault : penyerangan
+5. Burglary : perampokan
+6. Theft : pencurian
+7. Vehicles : pencurian kendaraan bermotor
+
+* Lakukan analisis Cluster pada data tersebut!
+
+#### LOAD DATASET
+```{r}
+crime<-read.csv2(file="crime.csv",sep=",")
+crime
+```
+
+```{r}
+str(crime)
+```
+#### PRA PEMROSESAN
+
+```{r}
+crime$Murder<-as.numeric(crime$Murder)
+crime$Rape<-as.numeric(crime$Rape)
+crime$Type<-factor(as.character(crime$Type),level = c("1","2"),labels = c("Tipe 1","Tipe 2"))
+
+```
+
+```{r}
+head(crime)
+```
+
+#### MELIHAT ANGGOTA SETIAP TIPE CITY
+```{r}
+library(tidyverse)
+crime %>% filter(Type=="Tipe 1") %>% select(City)
+```
+```{r}
+crime %>% filter(Type=="Tipe 2") %>% select(City)
+```
+
+#### PILIH VARIABEL
+```{r}
+crime_sel<-crime %>% select(-c(Type))
+crime_sel<-data.frame(crime_sel,row.names = 1)
+crime_sel
+```
+#### SKALA ATAU STANDARISASI
+```{r}
+crime_scl<-scale(crime_sel)
+crime_scl
+```
+```{r}
+cor(crime_scl)
+```
+```{r}
+heatmap(cor(crime_scl),main="Heatmap Korelasi")
+```
+
+#### PEMILIHAN CLUSTER BERDASARKAN METODE ELBOW
+```{r}
+k<-c(1:10) 
+ss<-rep(0,10) 
+for(i in 1:10){ 
+  klaster_cek<-eclust(crime_scl,"kmeans",k=k[i],nstart=25,graph = FALSE) 
+  ss[i]<-klaster_cek$tot.withinss 
+} 
+
+plot(ss,xlab="K",ylab="SSW",type="b",main="Metode Elbow")+abline(v=2,col="red")
+```
+* **INTERPRETASI** Berdasarkan metode elbow, maka banyak cluster terpilih adalah 2
+
+#### PEMILIHAN BANYAK CLUSTER DENGAN METODE SILUET
+```{r}
+fviz_nbclust(crime_scl, kmeans, method = "silhouette")+ labs(subtitle = "Silhouette method")
+```
+* **INTERPRETASI** Berdasarkan metode siluet, maka banyak cluster terpilih adalah 2
+
+#### PEMILIHAN BANYAK CLUSTER DENGAN GAP STATISTIK
+```{r}
+fviz_nbclust(crime_scl, kmeans, nstart = 25, method = "gap_stat", nboot = 50)+ labs(subtitle = "Metode Gap Statistik")
+```
+#### CLUSTERING
+```{r}
+# K-means clustering
+crime_cluster<- eclust(crime_scl, "kmeans", k = 2, nstart = 25,graph = FALSE)
+fviz_cluster(crime_cluster, geom = "point", ellipse.type = "norm",
+palette = "jco", ggtheme = theme_minimal())
+```
+```{r}
+# Tambahkan cluster ke crime
+crime$cluster<-crime_cluster$cluster
+crime$cluster<-as.factor(crime$cluster)
+```
+```{r}
+table(crime$Type,crime$cluster)
+```
+
+
+#### DUNN INDEX
+```{r}
+library(fpc)
+km_stats <- cluster.stats(dist(crime_scl), crime_cluster$cluster)
+# Dun index
+km_stats$dunn
+```
+
+#### EXTERNAL VALIDATION
+```{r}
+table(crime$Type,crime$cluster)
+```
+```{r}
+chisq.test(table(crime$Type,crime$cluster))
+```
+* **Interpretasi** Terdapat perbedaan antara grup asli dengan grup hasil cluster
+
+#### RAND INDEX
+```{r}
+# Compute cluster stats
+tipe <- as.numeric(crime$Type)
+clust_stats<- cluster.stats(d = dist(crime_scl),tipe, crime_cluster$cluster)
+# Corrected Rand index
+clust_stats$corrected.rand
+```
+* **Interpretasi** Hasil rand index sebesar 0.26
+
+#### VISUALISASI KARAKTERISTIK SETIAP CLUSTER
+```{r}
+cluster1<-crime %>% filter(cluster==1)
+cluster2<-crime %>% filter(cluster==2)
+```
+
+```{r}
+crime %>% group_by(cluster)%>% summarise(`rata-rata kejahatan`=mean(Murder))%>% 
+  ggplot(aes(x=cluster,y=`rata-rata kejahatan`,fill=cluster))+geom_bar(stat = "identity")+theme(legend.position = "none")+ggtitle("Rata-Rata Jumlah Kejahatan Pembunuhan")
+
+```
+```{r}
+ crime %>% group_by(cluster) %>% summarise(`rata-rata kejahatan`=mean(Rape))%>% 
+  ggplot(aes(x=cluster,y=`rata-rata kejahatan`,fill=cluster))+geom_bar(stat = "identity")+theme(legend.position = "none")+ggtitle("Rata-Rata Jumlah Kejahatan Pemerkosaan")
+```
+
+```{r}
+ crime %>% group_by(cluster) %>% summarise(`rata-rata kejahatan`=mean(Robbery))%>% 
+  ggplot(aes(x=cluster,y=`rata-rata kejahatan`,fill=cluster))+geom_bar(stat = "identity")+theme(legend.position = "none")+ggtitle("Rata-Rata Jumlah Kejahatan Perampokan")
+```
+
+```{r}
+ crime %>% group_by(cluster) %>% summarise(`rata-rata kejahatan`=mean(Assault))%>% 
+  ggplot(aes(x=cluster,y=`rata-rata kejahatan`,fill=cluster))+geom_bar(stat = "identity")+theme(legend.position = "none")+ggtitle("Rata-Rata Jumlah Kejahatan Penyerangan")
+```
+
+```{r}
+ crime %>% group_by(cluster) %>% summarise(`rata-rata kejahatan`=mean(Burglary))%>% 
+  ggplot(aes(x=cluster,y=`rata-rata kejahatan`,fill=cluster))+geom_bar(stat = "identity")+theme(legend.position = "none")+ggtitle("Rata-Rata Jumlah Kejahatan Perampokan (Burglary)")
+```
+```{r}
+crime %>% group_by(cluster) %>% summarise(`rata-rata kejahatan`=mean(Vehicle))%>% 
+  ggplot(aes(x=cluster,y=`rata-rata kejahatan`,fill=cluster))+geom_bar(stat = "identity")+theme(legend.position = "none")+ggtitle("Rata-Rata Jumlah Kejahatan Pencurian Kendaraan Bermotor")
+```
+
+* **Interpretasi** Secara keseluruhan , dapat disimpulkan bahwa Kota yang termasuk  cluster 2 memiliki jumlah kasus kejahatan lebih tinggi dibandingkan kota yang termasuk dalam cluster 1
+
+# _Tugas PPT_ {.tabset .tabset-fade .tabset-pills}
+
+## Nomor 1
+
+![](4.png)
+
+### Pembahasan
+
+![](2.png)
+
+![](3.png)
+
+## Nomor 2
+
+![](5.png)
+
+### Pembahasan
+
+![](6.png)
+
+# _Soal UAS_ {.tabset .tabset-fade .tabset-pills}
+
+## SOal UAS 1
+
+![Dibahas waktu praktikum](7.png)
+
+## Soal UAS 2
+
+![](8.png)
+
+![](9.png)
+
+![](10.png)
+
+![](11.png)
+
+![](12.png)
+
+# _Manual K-Means_ {.tabset .tabset-fade .tabset-pills}
+
+![Muh.Nurtanzis Sutoyo dalam "Algoritma K-Means"](13.png)
+
+## Load Data
+
+```{r}
+kdata = matrix(c(6,6.7,7.4,6.7,9.2,7.4,9.3,4.5,6.4,8.5,6.9,5.8,6.3,6.4,3.9,
+                 2.92,3.07,3.22,2.93,3.03,3.29,3.28,2.72,2.92,3.49,3.08,2.83,3.18,3.2,3.29),15,2)
+kdata = as.data.frame(kdata)
+kdata
+summary(kdata)
+```
+
+## Hitung Jarak
+
+```{r}
+library(dplyr)
+kdata1=mutate(.data=kdata, Jarak_C1 = sqrt((V1-3.9)^2+(V2-2.7)^2),
+              Jarak_C2 = sqrt((V1-6.6)^2+(V2-3.1)^2),
+              Jarak_C3 = sqrt((V1-9.3)^2+(V2-3.5)^2))
+kdata1
+```
+*Dengan memperhatikan jarak terkecil didapatkan :
+
+![](14.png)
+
+## Hitung Pusat Cluster Baru
+
+![](15.png)
+
+```{r}
+gg = data.frame(kdata1$Jarak_C1,kdata1$Jarak_C2,kdata1$Jarak_C3)
+gg
+
+for (i in 1:15) {
+ a[i]= min(gg[i,])
+ print(a[i])
+}
+
+```
+
+## Iterasi Kedua
+
+```{r}
+kdata2=mutate(.data=kdata, Jarak_C1 = sqrt((V1-4.2)^2+(V2-2.72)^2),
+              Jarak_C2 = sqrt((V1-6.6)^2+(V2-3.06)^2),
+              Jarak_C3 = sqrt((V1-9)^2+(V2-3.26)^2))
+kdata2
+```
+![](16.png)
+
+![](17.png)
+## Iterasi ke Tiga
+
+```{r}
+kdata3=mutate(.data=kdata, Jarak_C1 = sqrt((V1-4.2)^2+(V2-2.72)^2),
+              Jarak_C2 = sqrt((V1-6.6)^2+(V2-3.06)^2),
+              Jarak_C3 = sqrt((V1-9)^2+(V2-3.26)^2))
+kdata3
+```
+![](18.png)
+
+![](19.png)

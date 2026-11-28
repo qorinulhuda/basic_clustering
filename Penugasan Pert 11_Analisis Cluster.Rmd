@@ -1,0 +1,196 @@
+---
+title: "Penugasan Pert 11 - Analisis Cluster"
+author: "Asprak APG 2022"
+date: "2022-11-12"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## TUGAS TERSTRUKTUR
+
+### Soal
+
+-   File crime.csv adalah file berisi data jumlah kejahatan di 50 negara bagian di Amerika Serikat berdasarkan jenis kejahatannya, yaitu:
+
+1.  Murder : pembunuhan
+2.  Rape : pemerkosaan
+3.  Robbery : perampokan
+4.  Assault : penyerangan
+5.  Burglary : perampokan
+6.  Theft : pencurian
+7.  Vehicles : pencurian kendaraan bermotor
+
+-   Lakukan analisis Cluster pada data tersebut!
+
+### Input Data
+
+```{r}
+crime <- read.csv("crime.csv",sep=",")
+head(crime)
+```
+
+```{r}
+str(crime)
+```
+
+```{r}
+crime$Murder <- as.numeric(crime$Murder)
+crime$Rape <- as.numeric(crime$Rape)
+crime$Type <- factor(as.character(crime$Type),level = c("1","2"),
+                     labels = c("Tipe 1","Tipe 2"))
+
+library(tidyverse)
+crime %>% filter(Type=="Tipe 1") %>% select(City)
+
+crime %>% filter(Type=="Tipe 2") %>% select(City)
+```
+
+### Pilih Variabel
+
+```{r}
+crime2 <- crime %>% select(-c(Type))
+crime2 <- data.frame(crime2,row.names = 1)
+crime2
+```
+
+### Standardisasi Data
+
+```{r}
+crime_scl <- scale(crime2)
+head(crime_scl)
+```
+
+```{r}
+cor(crime_scl)
+```
+
+```{r}
+heatmap(cor(crime_scl),main="Heatmap Korelasi")
+```
+
+### Pemilihan Jumlah Cluster
+
+#### Metode Elbow
+
+```{r}
+k <- c(1:10) 
+ss <- rep(0,10) 
+for(i in 1:10){ 
+  klaster_cek <- eclust(crime_scl,"kmeans",k=k[i],nstart=25,graph = FALSE) 
+  ss[i] <- klaster_cek$tot.withinss 
+}
+
+plot(ss,xlab="K",ylab="SSW",type="b",main="Metode Elbow")+abline(v=2,col="red")
+```
+
+-   **INTERPRETASI** Berdasarkan metode elbow, maka banyak cluster terpilih adalah 2
+
+#### Metode Silhouette
+
+```{r}
+fviz_nbclust(crime_scl, kmeans, method = "silhouette")+ labs(subtitle = "Silhouette method")
+```
+
+-   **INTERPRETASI** Berdasarkan metode siluet, maka banyak cluster terpilih adalah 2
+
+#### Metode Gap Statistik
+
+```{r}
+fviz_nbclust(crime_scl, kmeans, nstart = 25, method = "gap_stat", nboot = 50)+ labs(subtitle = "Metode Gap Statistik")
+```
+
+### Clustering
+
+```{r}
+# K-means clustering
+crime_cluster<- eclust(crime_scl, "kmeans", k = 2, nstart = 25,graph = FALSE)
+
+fviz_cluster(crime_cluster, geom = "point", ellipse.type = "norm",
+             palette = "jco", ggtheme = theme_minimal())
+```
+
+```{r}
+# Tambahkan cluster ke crime
+crime$cluster <- crime_cluster$cluster
+crime$cluster <- as.factor(crime$cluster)
+```
+
+```{r}
+table(crime$Type,crime$cluster)
+```
+
+#### DUNN INDEX
+
+```{r}
+library(fpc)
+km_stats <- cluster.stats(dist(crime_scl), crime_cluster$cluster)
+# Dun index
+km_stats$dunn
+```
+
+#### EXTERNAL VALIDATION
+
+```{r}
+table(crime$Type,crime$cluster)
+```
+
+```{r}
+chisq.test(table(crime$Type,crime$cluster))
+```
+
+-   **Interpretasi** Terdapat perbedaan antara grup asli dengan grup hasil cluster
+
+#### RAND INDEX
+
+```{r}
+# Compute cluster stats
+tipe <- as.numeric(crime$Type)
+clust_stats<- cluster.stats(d = dist(crime_scl),tipe, crime_cluster$cluster)
+# Corrected Rand index
+clust_stats$corrected.rand
+```
+
+-   **Interpretasi** Hasil rand index sebesar 0.26
+
+#### VISUALISASI KARAKTERISTIK SETIAP CLUSTER
+
+```{r}
+cluster1<-crime %>% filter(cluster==1)
+cluster2<-crime %>% filter(cluster==2)
+```
+
+```{r}
+crime %>% group_by(cluster)%>% summarise(`rata-rata kejahatan`=mean(Murder))%>% 
+  ggplot(aes(x=cluster,y=`rata-rata kejahatan`,fill=cluster))+geom_bar(stat = "identity")+theme(legend.position = "none")+ggtitle("Rata-Rata Jumlah Kejahatan Pembunuhan")
+
+```
+
+```{r}
+ crime %>% group_by(cluster) %>% summarise(`rata-rata kejahatan`=mean(Rape))%>% 
+  ggplot(aes(x=cluster,y=`rata-rata kejahatan`,fill=cluster))+geom_bar(stat = "identity")+theme(legend.position = "none")+ggtitle("Rata-Rata Jumlah Kejahatan Pemerkosaan")
+```
+
+```{r}
+ crime %>% group_by(cluster) %>% summarise(`rata-rata kejahatan`=mean(Robbery))%>% 
+  ggplot(aes(x=cluster,y=`rata-rata kejahatan`,fill=cluster))+geom_bar(stat = "identity")+theme(legend.position = "none")+ggtitle("Rata-Rata Jumlah Kejahatan Perampokan")
+```
+
+```{r}
+ crime %>% group_by(cluster) %>% summarise(`rata-rata kejahatan`=mean(Assault))%>% 
+  ggplot(aes(x=cluster,y=`rata-rata kejahatan`,fill=cluster))+geom_bar(stat = "identity")+theme(legend.position = "none")+ggtitle("Rata-Rata Jumlah Kejahatan Penyerangan")
+```
+
+```{r}
+ crime %>% group_by(cluster) %>% summarise(`rata-rata kejahatan`=mean(Burglary))%>% 
+  ggplot(aes(x=cluster,y=`rata-rata kejahatan`,fill=cluster))+geom_bar(stat = "identity")+theme(legend.position = "none")+ggtitle("Rata-Rata Jumlah Kejahatan Perampokan (Burglary)")
+```
+
+```{r}
+crime %>% group_by(cluster) %>% summarise(`rata-rata kejahatan`=mean(Vehicle))%>% 
+  ggplot(aes(x=cluster,y=`rata-rata kejahatan`,fill=cluster))+geom_bar(stat = "identity")+theme(legend.position = "none")+ggtitle("Rata-Rata Jumlah Kejahatan Pencurian Kendaraan Bermotor")
+```
+
+-   **Interpretasi** Secara keseluruhan , dapat disimpulkan bahwa Kota yang termasuk cluster 2 memiliki jumlah kasus kejahatan lebih tinggi dibandingkan kota yang termasuk dalam cluster 1
